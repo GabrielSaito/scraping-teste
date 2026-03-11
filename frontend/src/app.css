@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --bg-primary: #0f1117;
+    --bg-secondary: #171923;
+    --text-primary: #e2e8f0;
+    --text-muted: #94a3b8;
+}
+
+body {
+    @apply bg-surface-900 text-gray-200 font-mono antialiased;
+    margin: 0;
+    padding: 0;
+}
+
+/* ── Scrollbar customizada ─────────────────── */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #171923;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+}

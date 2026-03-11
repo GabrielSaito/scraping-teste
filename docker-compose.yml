@@ -1,0 +1,85 @@
+services:
+  # ── PostgreSQL ──────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: apostas_db
+    ports:
+      - '5433:5432'
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── Redis ───────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── Backend NestJS ──────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - '3001:3000'
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: apostas_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      PORT: 3000
+      CORS_ORIGIN: http://localhost:5174
+      PROXY_URL: ''
+      SCRAPER_HEADLESS: 'true'
+      BET365_EMAIL: '${BET365_EMAIL:-}'
+      BET365_PASSWORD: '${BET365_PASSWORD:-}'
+    env_file:
+      - path: ./backend/.env
+        required: false
+    volumes:
+      - ./backend/src:/app/src
+
+  # ── Frontend SvelteKit ──────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - '5174:5173'
+    volumes:
+      - ./frontend/src:/app/src
+
+volumes:
+  pg_data:
+  redis_data:
